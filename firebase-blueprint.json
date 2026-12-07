@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "FarmerPublicProfile": {
+      "title": "FarmerPublicProfile",
+      "description": "Public farmer identity displayed alongside discussions and Plant Doctor profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "village": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "district": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "preferredLanguage": { "type": "string", "enum": ["mr", "hi", "en"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "village", "district", "state", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "FarmerPrivateInfo": {
+      "title": "FarmerPrivateInfo",
+      "description": "PII fields (mobile number, email) isolated strictly for owner and admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mobile": { "type": "string", "minLength": 10, "maxLength": 15 },
+        "email": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "updatedAt"]
+    },
+    "DiscussionPost": {
+      "title": "DiscussionPost",
+      "description": "Public agricultural discussion post created by a farmer.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "district": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "body": { "type": "string", "minLength": 3, "maxLength": 4000 },
+        "cropCategory": { "type": "string", "maxLength": 60 },
+        "commentCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "authorName", "district", "state", "title", "body", "commentCount", "createdAt", "updatedAt"]
+    },
+    "DiscussionComment": {
+      "title": "DiscussionComment",
+      "description": "Comment or reply inside a public discussion post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "parentCommentId": { "type": "string", "maxLength": 128 },
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "district": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorUid", "authorName", "district", "state", "body", "createdAt"]
+    },
+    "FarmerComplaint": {
+      "title": "FarmerComplaint",
+      "description": "Public farmer complaint with status tracked by village administration.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "village": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "district": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 4000 },
+        "photoUrl": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["Pending", "In Progress", "Resolved"] },
+        "adminNote": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "authorName", "village", "district", "state", "title", "description", "status", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Official agricultural announcement, educational guide, or government scheme update.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["announcement", "education", "scheme"] },
+        "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "body": { "type": "string", "minLength": 5, "maxLength": 6000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "category", "title", "body", "createdAt", "updatedAt"]
+    },
+    "FarmingMedia": {
+      "title": "FarmingMedia",
+      "description": "Admin-uploaded farming educational video or image.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "mediaUrl": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "title", "mediaType", "mediaUrl", "createdAt"]
+    },
+    "PlantChatMessage": {
+      "title": "PlantChatMessage",
+      "description": "Individual farmer chat history entry for Plant Doctor AI.",
+      "type": "object",
+      "properties": {
+        "userUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "model"] },
+        "language": { "type": "string", "enum": ["mr", "hi", "en"] },
+        "farmerName": { "type": "string", "maxLength": 100 },
+        "district": { "type": "string", "maxLength": 100 },
+        "state": { "type": "string", "maxLength": 100 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 10000 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userUid", "role", "language", "text", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin role marker.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/public/profile": {
+      "schema": { "$ref": "#/entities/FarmerPublicProfile" },
+      "description": "Public farmer identity (name, village, district, state)."
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/FarmerPrivateInfo" },
+      "description": "Private farmer PII (mobile number, email)."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/DiscussionPost" },
+      "description": "Public agricultural discussion threads."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/DiscussionComment" },
+      "description": "Comments and replies on a discussion thread."
+    },
+    "/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/FarmerComplaint" },
+      "description": "Publicly visible farmer complaints with admin-managed statuses."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Admin-published announcements, educational posts, and government schemes."
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/FarmingMedia" },
+      "description": "Admin-uploaded farming videos and images."
+    },
+    "/users/{userId}/plant_chats/{messageId}": {
+      "schema": { "$ref": "#/entities/PlantChatMessage" },
+      "description": "Private per-farmer Plant Doctor AI chat history."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized administrators."
+    }
+  }
+}

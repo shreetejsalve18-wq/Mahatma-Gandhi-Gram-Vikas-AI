@@ -1,0 +1,6 @@
+{
+  "name": "MAHATMA GANDHI GRAMVIKAS AI",
+  "description": "Smart Villages, Healthy Crops, Empowered Farmers. Rural development platform with public farmer discussions, complaint tracking, Plant Doctor AI with photo diagnostics, and Marathi, Hindi, and English support.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

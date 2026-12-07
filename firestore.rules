@@ -1,0 +1,329 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'shreetejsalve18@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && (lang == 'mr' || lang == 'hi' || lang == 'en');
+    }
+
+    // Validation helpers
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'village', 'district', 'state', 'preferredLanguage', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'village', 'district', 'state', 'preferredLanguage', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.village is string && data.village.size() >= 2 && data.village.size() <= 100
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 100
+        && data.state is string && data.state.size() >= 2 && data.state.size() <= 100
+        && isValidLanguage(data.preferredLanguage)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'mobile', 'email', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && (!('mobile' in data) || (data.mobile is string && data.mobile.size() >= 10 && data.mobile.size() <= 15))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll(['authorUid', 'authorName', 'district', 'state', 'title', 'body', 'commentCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorUid', 'authorName', 'district', 'state', 'title', 'body', 'cropCategory', 'commentCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 100
+        && data.state is string && data.state.size() >= 2 && data.state.size() <= 100
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 200
+        && data.body is string && data.body.size() >= 3 && data.body.size() <= 4000
+        && (!('cropCategory' in data) || (data.cropCategory is string && data.cropCategory.size() <= 60))
+        && data.commentCount is int && data.commentCount >= 0 && data.commentCount <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data, postId) {
+      return data.keys().hasAll(['postId', 'authorUid', 'authorName', 'district', 'state', 'body', 'createdAt'])
+        && data.keys().hasOnly(['postId', 'parentCommentId', 'authorUid', 'authorName', 'district', 'state', 'body', 'createdAt'])
+        && data.postId == postId
+        && isValidId(data.postId)
+        && (!('parentCommentId' in data) || (data.parentCommentId is string && data.parentCommentId.size() <= 128))
+        && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 100
+        && data.state is string && data.state.size() >= 2 && data.state.size() <= 100
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidComplaint(data) {
+      return data.keys().hasAll(['authorUid', 'authorName', 'village', 'district', 'state', 'title', 'description', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorUid', 'authorName', 'village', 'district', 'state', 'title', 'description', 'photoUrl', 'status', 'adminNote', 'createdAt', 'updatedAt'])
+        && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100
+        && data.village is string && data.village.size() >= 2 && data.village.size() <= 100
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 100
+        && data.state is string && data.state.size() >= 2 && data.state.size() <= 100
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 200
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 4000
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 1000))
+        && data.status is string && (data.status == 'Pending' || data.status == 'In Progress' || data.status == 'Resolved')
+        && (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 1000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['authorUid', 'category', 'title', 'body', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorUid', 'category', 'title', 'body', 'createdAt', 'updatedAt'])
+        && isValidId(data.authorUid)
+        && data.category is string && (data.category == 'announcement' || data.category == 'education' || data.category == 'scheme')
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 200
+        && data.body is string && data.body.size() >= 5 && data.body.size() <= 6000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMedia(data) {
+      return data.keys().hasAll(['authorUid', 'title', 'mediaType', 'mediaUrl', 'createdAt'])
+        && data.keys().hasOnly(['authorUid', 'title', 'description', 'mediaType', 'mediaUrl', 'createdAt'])
+        && isValidId(data.authorUid)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 200
+        && (!('description' in data) || (data.description is string && data.description.size() <= 2000))
+        && data.mediaType is string && (data.mediaType == 'image' || data.mediaType == 'video')
+        && data.mediaUrl is string && data.mediaUrl.size() >= 5 && data.mediaUrl.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPlantChat(data, userId) {
+      return data.keys().hasAll(['userUid', 'role', 'language', 'text', 'createdAt'])
+        && data.keys().hasOnly(['userUid', 'role', 'language', 'farmerName', 'district', 'state', 'text', 'imageUrl', 'createdAt'])
+        && data.userUid == userId
+        && isValidId(data.userUid)
+        && data.role is string && (data.role == 'user' || data.role == 'model')
+        && isValidLanguage(data.language)
+        && (!('farmerName' in data) || (data.farmerName is string && data.farmerName.size() <= 100))
+        && (!('district' in data) || (data.district is string && data.district.size() <= 100))
+        && (!('state' in data) || (data.state is string && data.state.size() <= 100))
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 10000
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000))
+        && data.createdAt is timestamp;
+    }
+
+    // Admins registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Split collection: Public Farmer Profile (no PII)
+    match /users/{userId}/public/profile {
+      allow get: if isValidId(userId) && isVerified();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'village', 'district', 'state', 'preferredLanguage', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Split collection: Private Farmer PII (mobile, email)
+    match /users/{userId}/private/info {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidPrivateInfo(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidPrivateInfo(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['mobile', 'email', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Per-user Plant Doctor AI chat history
+    match /users/{userId}/plant_chats/{messageId} {
+      allow get: if isValidId(userId) && isValidId(messageId) && (isOwner(userId) || isAdmin());
+      allow list: if isValidId(userId) && (
+        (isVerified() && resource.data.userUid == request.auth.uid) ||
+        isAdmin()
+      );
+      allow create: if isValidId(userId) && isValidId(messageId)
+        && isOwner(userId)
+        && isValidPlantChat(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isValidId(messageId) && (isOwner(userId) || isAdmin());
+    }
+
+    // Public discussions
+    match /posts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if resource.data.authorUid is string;
+      allow create: if isValidId(postId)
+        && isVerified()
+        && isValidPost(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().commentCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(postId)
+        && isVerified()
+        && isValidPost(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().authorUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'cropCategory', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['commentCount', 'updatedAt']) && incoming().commentCount == existing().commentCount + 1)
+        );
+      allow delete: if isValidId(postId) && isVerified() && (existing().authorUid == request.auth.uid || isAdmin());
+
+      match /comments/{commentId} {
+        allow get: if isValidId(postId) && isValidId(commentId);
+        allow list: if isValidId(postId) && resource.data.postId == postId;
+        allow create: if isValidId(postId) && isValidId(commentId)
+          && isVerified()
+          && exists(/databases/$(database)/documents/posts/$(postId))
+          && isValidComment(incoming(), postId)
+          && incoming().authorUid == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(postId) && isValidId(commentId)
+          && isVerified()
+          && isValidComment(incoming(), postId)
+          && incoming().authorUid == existing().authorUid
+          && incoming().postId == existing().postId
+          && incoming().createdAt == existing().createdAt
+          && (
+            isAdmin() ||
+            (existing().authorUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['body']))
+          );
+        allow delete: if isValidId(postId) && isValidId(commentId) && isVerified() && (existing().authorUid == request.auth.uid || isAdmin());
+      }
+    }
+
+    // Farmer complaints (publicly visible, admin-managed statuses)
+    match /complaints/{complaintId} {
+      allow get: if isValidId(complaintId);
+      allow list: if resource.data.status is string;
+      allow create: if isValidId(complaintId)
+        && isVerified()
+        && isValidComplaint(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().status == 'Pending'
+        && !('adminNote' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(complaintId)
+        && isVerified()
+        && isValidComplaint(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().authorUid == request.auth.uid
+            && existing().status != 'Resolved'
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'photoUrl', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(complaintId) && isVerified() && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    // Announcements & Government Schemes (Admin-managed)
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId);
+      allow list: if resource.data.category is string;
+      allow create: if isValidId(announcementId)
+        && isAdmin()
+        && isValidAnnouncement(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(announcementId)
+        && isAdmin()
+        && isValidAnnouncement(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'body', 'updatedAt']);
+      allow delete: if isValidId(announcementId) && isAdmin();
+    }
+
+    // Farming Videos & Images (Admin-managed)
+    match /media/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if resource.data.mediaType is string;
+      allow create: if isValidId(mediaId)
+        && isAdmin()
+        && isValidMedia(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(mediaId)
+        && isAdmin()
+        && isValidMedia(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'mediaType', 'mediaUrl']);
+      allow delete: if isValidId(mediaId) && isAdmin();
+    }
+  }
+}
